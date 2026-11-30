@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스터디아자스 · 하루 5분</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #eff6f3; color: #183e34; font: 18px/1.6 system-ui, sans-serif; }
+  main { max-width: 600px; margin: 45px auto; padding: 26px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  header strong { font-size: 21px; }
+  #streak { background: #fff; padding: 6px 14px; border-radius: 25px; white-space: nowrap; }
+  h1 { font-size: 36px; line-height: 1.3; margin: 40px 0 12px; letter-spacing: -1.5px; }
+  h2 { font-size: 25px; line-height: 1.5; }
+  p { margin: 12px 0 22px; }
+  .muted { color: #526b62; }
+  .card { background: white; padding: 25px; border-radius: 22px; margin-top: 24px; border: 1px solid #dbe6e0; }
+  button { font: inherit; cursor: pointer; border: 1px solid #c5d9cd; border-radius: 14px; padding: 17px 20px; background: white; color: inherit; width: 100%; margin-top: 12px; text-align: left; }
+  button:hover { background: #e9f5ed; border-color: #287550; }
+  button:focus-visible { outline: 3px solid #d48b17; outline-offset: 3px; }
+  button:disabled { cursor: default; }
+  .primary { background: #226346; color: white; text-align: center; border-color: #226346; }
+  .primary:hover { background: #184b34; color: white; }
+  .subject { font-size: 22px; font-weight: 700; padding: 25px; }
+  .subject small { display: block; font-size: 16px; font-weight: 400; margin: 4px 0 0 36px; }
+  .bubble { background: #dfefdf; border-radius: 16px; padding: 20px; margin-top: 26px; }
+  .bubble p { margin: 6px 0 0; }
+  .back { width: auto; border: 0; background: none; padding: 4px 0; font-size: 16px; }
+  progress { width: 100%; height: 12px; accent-color: #287550; }
+  .wrong { background: #fff1df; border-color: #bb743a; }
+  .correct { background: #dfefdf; border-color: #287550; }
+  .week { display: flex; gap: 8px; justify-content: center; margin-top: 20px; }
+  .week span { width: 34px; height: 34px; border-radius: 50%; background: #eef3ee; border: 1px solid #dbe6e0; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  footer { font-size: 14px; color: #526b62; text-align: center; margin-top: 30px; }
+  [hidden] { display: none !important; }
+  @media(max-width: 480px) { main { margin: 12px auto; padding: 20px; } h1 { font-size: 31px; } .card { padding: 20px; } }
+</style>
+<main>
+  <header><strong>🌱 스터디아자스</strong><span id="streak"></span></header>
+  <section id="home">
+    <h1>조금씩 배우면,<br>어느새 할 수 있어요.</h1>
+    <p class="muted">교재가 없어도 괜찮아. 오늘도 딱 5분 아자스!</p>
+    <button class="subject" data-subject="math">🔢 기초 수학<small>숫자와 친해지는 작은 한 걸음</small></button>
+    <button class="subject" data-subject="korean">📖 국어 문해력<small>짧은 글을 읽고 뜻을 알아봐요</small></button>
+    <div class="bubble"><strong>🤖 아자 선생님</strong><p id="greeting"></p></div>
+  </section>
+  <section id="study" hidden>
+    <button class="back" id="homeButton">홈으로</button>
+    <p id="stage" class="muted"></p>
+    <progress id="progress" value="0" max="5"></progress>
+    <div class="card"><h2 id="question"></h2><div id="answers"></div></div>
+    <div class="bubble" aria-live="polite"><strong>🤖 아자 선생님</strong><p id="feedback"></p></div>
+    <button id="next" class="primary" hidden>다음 문제</button>
+  </section>
+  <section id="done" class="card" hidden aria-live="polite">
+    <h1>🔥 오늘도 아자스!</h1><p id="result"></p>
+    <div class="week" id="week"></div>
+    <button id="finish" class="primary">홈으로 돌아가기</button>
+  </section>
+  <footer>하루 5분 · 큰 배움의 시작<br>힌트는 미리 저장되어 바로 보여요.</footer>
+</main>
+<script>
+// 문제: [질문, 보기 4개, 정답 번호(0부터), 쉬운 말 힌트]
+const questions = {
+  math: {
+    test: [
+      ['3 + 2는 얼마일까요?', ['4', '5', '6', '7'], 1, ''],
+      ['10 - 4는 얼마일까요?', ['4', '5', '6', '7'], 2, '']
+    ],
+    basic: [
+      ['사과 2개에 1개를 더 받았어요. 모두 몇 개일까요?', ['1개', '2개', '3개', '4개'], 2, '사과 2개를 떠올려요. 거기에 하나를 더 세어 봐요.'],
+      ['연필 5자루 중 2자루를 줬어요. 몇 자루 남았을까요?', ['2자루', '3자루', '4자루', '5자루'], 1, '다섯 손가락을 펴고 두 손가락을 접어 봐요.'],
+      ['4 + 3은 얼마일까요?', ['5', '6', '7', '8'], 2, '4 다음부터 숫자를 세 번 더 세어 봐요.'],
+      ['귤 6개를 두 사람이 똑같이 나누면 한 사람은 몇 개를 받을까요?', ['2개', '3개', '4개', '6개'], 1, '두 사람에게 귤을 하나씩 번갈아 주어 봐요.'],
+      ['2개씩 담긴 과자 봉지가 3개예요. 과자는 모두 몇 개일까요?', ['3개', '4개', '5개', '6개'], 3, '2개, 또 2개, 또 2개를 모아 봐요.']
+    ],
+    normal: [
+      ['사과 12개 중 5개를 먹었어요. 몇 개 남았을까요?', ['5개', '6개', '7개', '8개'], 2, '12에서 먼저 2를 빼고, 남은 3을 더 빼 봐요.'],
+      ['한 줄에 4명씩 3줄로 섰어요. 모두 몇 명일까요?', ['7명', '10명', '12명', '16명'], 2, '4명을 세 번 모아요. 4 + 4 + 4를 계산해 봐요.'],
+      ['사탕 15개를 3명이 똑같이 나눠요. 한 명은 몇 개를 받을까요?', ['3개', '4개', '5개', '6개'], 2, '3명에게 하나씩 주면 한 번에 3개가 줄어요. 몇 번 나눌 수 있을까요?'],
+      ['500원짜리 공책과 300원짜리 연필을 사요. 모두 얼마일까요?', ['200원', '600원', '700원', '800원'], 3, '100원이 다섯 개, 또 세 개 있어요. 함께 세어 봐요.'],
+      ['피자 한 판을 4조각으로 똑같이 나눴어요. 한 조각은 전체의 얼마일까요?', ['1/2', '1/3', '1/4', '1/5'], 2, '아래 숫자는 전체 조각 수, 위 숫자는 고른 조각 수예요.']
+    ]
+  },
+  korean: {
+    test: [
+      ['민수는 비가 와서 우산을 썼어요. 우산을 쓴 까닭은 무엇일까요?', ['더워서', '비가 와서', '배가 고파서', '졸려서'], 1, ''],
+      ['“도서관에서는 조용히 해요.” 어떻게 해야 할까요?', ['크게 노래해요', '뛰어다녀요', '작은 소리로 말해요', '소리를 질러요'], 2, '']
+    ],
+    basic: [
+      ['지우는 아침에 빵을 먹었어요. 지우가 먹은 것은 무엇일까요?', ['밥', '빵', '사과', '우유'], 1, '문장에서 “먹었어요” 바로 앞에 있는 말을 찾아봐요.'],
+      ['“문을 살며시 닫아요.” 문을 어떻게 닫을까요?', ['세게', '빠르게', '조용하고 가볍게', '활짝'], 2, '자는 아기가 깨지 않게 문을 닫는 모습을 생각해 봐요.'],
+      ['수아는 목이 말라 물을 마셨어요. 물을 마신 까닭은 무엇일까요?', ['목이 말라서', '추워서', '졸려서', '심심해서'], 0, '무엇 때문에 물을 찾았는지 문장을 다시 읽어 봐요.'],
+      ['“차가운”과 반대되는 말은 무엇일까요?', ['시원한', '작은', '따뜻한', '빠른'], 2, '얼음물과 따뜻한 차를 만졌을 때 느낌을 떠올려 봐요.'],
+      ['먼저 손을 씻고, 그다음 밥을 먹었어요. 먼저 한 일은 무엇일까요?', ['밥 먹기', '손 씻기', '잠자기', '책 읽기'], 1, '“먼저”라는 말 바로 뒤를 살펴봐요.']
+    ],
+    normal: [
+      ['하늘이 어두워지고 천둥이 쳤어요. 곧 어떤 일이 생길까요?', ['꽃이 피어요', '눈이 녹아요', '비가 와요', '해가 떠요'], 2, '어두운 구름과 천둥은 어떤 날씨에 자주 나타날까요?'],
+      ['영수는 친구가 떨어뜨린 책을 주워 주었어요. 영수의 행동을 나타내는 말은?', ['친절해요', '게을러요', '화가 나요', '겁이 많아요'], 0, '친구를 도와주는 사람에게 어떤 말을 해 주고 싶나요?'],
+      ['물은 소중해요. 양치할 때 컵을 쓰면 물을 아낄 수 있어요. 이 글이 권하는 행동은?', ['물을 계속 틀어요', '양치를 안 해요', '컵으로 물을 받아 써요', '물을 버려요'], 2, '물을 적게 쓰는 방법이 글에 나와 있어요.'],
+      ['“약속 시간을 지키려고 발걸음을 재촉했어요.” 어떤 모습일까요?', ['천천히 걸어요', '빠르게 걸어요', '앉아 쉬어요', '잠을 자요'], 1, '약속에 늦지 않으려면 어떻게 걸어야 할까요?'],
+      ['씨앗을 심고 물을 주었어요. 며칠 뒤 싹이 났어요. 가장 나중에 일어난 일은?', ['씨앗을 사요', '씨앗을 심어요', '물을 줘요', '싹이 나요'], 3, '“며칠 뒤”라는 말 다음에 일어난 일을 찾아봐요.']
+    ],
+    basic2: [
+      ['민지는 추워서 외투를 입었어요. 외투를 입은 까닭은 무엇일까요?', ['더워서', '추워서', '배고파서', '졸려서'], 1, '무엇 때문에 외투를 챙겼는지 문장 앞부분을 봐요.'],
+      ['“크게 소리치다”와 반대되는 말은 무엇일까요?', ['속삭이다', '달리다', '웃다', '걷다'], 0, '아주 작은 목소리로 말하는 모습을 떠올려봐요.'],
+      ['지후는 숙제를 끝내고 나서 게임을 했어요. 먼저 한 일은 무엇일까요?', ['게임하기', '숙제하기', '잠자기', '밥먹기'], 1, '"끝내고 나서" 앞의 말을 찾아봐요.'],
+      ['하은이는 배가 아파서 병원에 갔어요. 하은이가 병원에 간 까닭은?', ['배가 아파서', '심심해서', '추워서', '졸려서'], 0, '"배가 아파서"라는 말을 다시 읽어봐요.'],
+      ['“조심스럽게 걷다”는 어떤 모습일까요?', ['빠르게 뛰어요', '천천히 발소리를 죽여요', '큰소리로 노래해요', '손을 흔들어요'], 1, '다치지 않게 살금살금 걷는 모습을 생각해봐요.']
+    ],
+    normal2: [
+      ['구름이 걷히고 해가 났어요. 날씨는 어떻게 바뀌었을까요?', ['더 흐려졌어요', '비가 와요', '맑아졌어요', '눈이 와요'], 2, '구름이 걷히면 하늘이 어떻게 보일지 떠올려봐요.'],
+      ['수진이는 친구의 비밀을 끝까지 지켜주었어요. 수진이의 성격은?', ['믿음직해요', '수다스러워요', '게을러요', '소심해요'], 0, '비밀을 지키는 친구에게 어떤 말을 해주고 싶나요?'],
+      ['전기를 아끼려면 안 쓰는 불을 꺼야 해요. 이 글이 권하는 행동은?', ['불을 계속 켜둬요', '안 쓰는 불을 꺼요', '창문을 열어요', '텔레비전을 켜요'], 1, '전기를 아끼는 방법이 문장에 나와 있어요.'],
+      ['"수업이 끝나자마자 운동장으로 달려 나갔어요." 어떤 모습일까요?', ['천천히 걸어요', '서둘러 뛰어가요', '가만히 앉아요', '잠을 자요'], 1, '"끝나자마자"라는 말에 담긴 급한 마음을 떠올려봐요.'],
+      ['모종을 심고 매일 물을 주었어요. 시간이 지나 열매가 열렸어요. 가장 먼저 한 일은?', ['열매가 열려요', '모종을 심어요', '물을 줘요', '꽃이 펴요'], 1, '일이 일어난 순서를 차례대로 짚어봐요.']
+    ],
+    basic3: [
+      ['유진이는 추운 날 장갑을 꼈어요. 장갑을 낀 까닭은?', ['더워서', '손이 시려워서', '배고파서', '졸려서'], 1, '추운 날 손을 따뜻하게 하려면 어떻게 할까요?'],
+      ['“빠르게 달리다”와 반대되는 말은?', ['천천히 걷다', '크게 웃다', '높이 뛰다', '세게 던지다'], 0, '느릿느릿 움직이는 모습을 떠올려봐요.'],
+      ['준서는 밥을 먹고 나서 이를 닦았어요. 나중에 한 일은?', ['밥 먹기', '이 닦기', '손 씻기', '세수하기'], 1, '"먹고 나서" 뒤에 오는 말을 찾아봐요.'],
+      ['지은이는 넘어져서 무릎을 다쳤어요. 무릎을 다친 까닭은?', ['넘어져서', '추워서', '졸려서', '배고파서'], 0, '"넘어져서"라는 말을 다시 읽어봐요.'],
+      ['“활짝 웃다”는 어떤 모습일까요?', ['눈물을 흘려요', '크게 소리 질러요', '환하게 웃어요', '조용히 앉아요'], 2, '아주 기쁠 때 짓는 표정을 떠올려봐요.']
+    ],
+    normal3: [
+      ['바람이 세게 불고 나뭇잎이 날렸어요. 날씨는 어땠을까요?', ['바람이 많이 불어요', '눈이 와요', '아주 더워요', '조용해요'], 0, '나뭇잎이 날리려면 바람이 어때야 할까요?'],
+      ['현우는 넘어진 친구를 바로 일으켜 주었어요. 현우의 성격은?', ['다정해요', '무뚝뚝해요', '겁이 많아요', '게을러요'], 0, '친구를 도와주는 사람에게 어떤 말을 해주고 싶나요?'],
+      ['음식물 쓰레기를 줄이면 환경을 지킬 수 있어요. 이 글이 권하는 행동은?', ['음식을 남겨요', '먹을 만큼만 담아요', '쓰레기를 늘려요', '아무거나 버려요'], 1, '환경을 지키는 방법이 문장에 담겨 있어요.'],
+      ['"버스를 놓칠까봐 쉬지 않고 뛰었어요." 어떤 모습일까요?', ['느긋하게 걸어요', '숨 가쁘게 달려요', '가만히 서 있어요', '잠을 자요'], 1, '버스를 놓치지 않으려는 다급한 마음을 떠올려봐요.'],
+      ['알을 품고 기다리자 며칠 뒤 병아리가 나왔어요. 가장 나중에 일어난 일은?', ['알을 낳아요', '알을 품어요', '기다려요', '병아리가 나와요'], 3, '"며칠 뒤" 다음에 일어난 일을 찾아봐요.']
+    ]
+  }
+};
+const $ = id => document.getElementById(id);
+let day = 0, storageAvailable = true;
+try {
+  const saved = JSON.parse(localStorage.getItem('study-ajas') || 'null');
+  if (saved && Number.isInteger(saved.day) && saved.day > 0) day = saved.day;
+} catch { storageAvailable = false; }
+function saveDay(d) {
+  day = d;
+  try { localStorage.setItem('study-ajas', JSON.stringify({ day })); } catch { storageAvailable = false; }
+}
+function flameCount(d) { return ((d - 1) % 7) + 1; }
+let subject, mode, level, index, score, list, answered, attempts, wrongQueue, retryRound;
+function show(screen) {
+  ['home','study','done'].forEach(id => $(id).hidden = id !== screen);
+}
+function home() {
+  $('streak').textContent = `🔥 ${day}일째`;
+  $('greeting').textContent = day === 0 ? '안녕! 좋아하는 과목을 고르면 함께 시작할 수 있어.' : `좋아, ${day+1}일차 공부를 시작해볼까? 아자스!`;
+  show('home');
+}
+document.querySelectorAll('[data-subject]').forEach(button => button.onclick = () => {
+  subject = button.dataset.subject; mode = 'test'; index = 0; score = 0;
+  wrongQueue = []; retryRound = false;
+  list = questions[subject].test; show('study'); render();
+});
+function isFinalStep() {
+  return index === list.length-1 && (retryRound || !wrongQueue.length);
+}
+function render(message) {
+  answered = false; attempts = 0;
+  const q = list[index];
+  const stageName = mode === 'test' ? '레벨 체크' : retryRound ? '틀린 문제 다시' : (level === 'basic' ? '기초 탄탄' : '차근차근 실력');
+  $('stage').textContent = `${subject === 'math' ? '기초 수학' : '국어 문해력'} · ${stageName} ${index+1}/${list.length}`;
+  $('progress').max = list.length; $('progress').value = index;
+  $('question').textContent = q[0]; $('answers').replaceChildren(); $('next').hidden = true;
+  $('feedback').textContent = message || (mode === 'test' ? '지금 아는 만큼 골라 봐. 틀려도 괜찮아!' : '천천히 읽고 골라 봐. 틀리면 힌트를 줄게!');
+  q[1].forEach((text, i) => {
+    const button = document.createElement('button'); button.textContent = text;
+    button.onclick = () => {
+      if (answered) return;
+      if (mode === 'test') {
+        if (i === q[2]) score++;
+        answered = true;
+        document.querySelectorAll('#answers button').forEach(b => b.disabled = true);
+        advance();
+        return;
+      }
+      if (i === q[2]) {
+        answered = true;
+        button.classList.add('correct');
+        document.querySelectorAll('#answers button').forEach(b => b.disabled = true);
+        $('progress').value = index+1;
+        $('feedback').textContent = '맞았어! 한 걸음 더 자랐네. 아자스!';
+        $('next').textContent = isFinalStep() ? '오늘 공부 완료' : '다음 문제';
+        $('next').hidden = false; $('next').focus();
+        return;
+      }
+      attempts++;
+      button.classList.add('wrong'); button.disabled = true;
+      if (attempts < 2) {
+        $('feedback').textContent = '다시 해 볼까? ' + q[3];
+        return;
+      }
+      answered = true;
+      document.querySelectorAll('#answers button').forEach(b => b.disabled = true);
+      $('progress').value = index+1;
+      $('feedback').textContent = '괜찮아, 이 문제는 나중에 다시 해보자.';
+      if (!retryRound) wrongQueue.push(q);
+      setTimeout(advance, 1000);
+    };
+    $('answers').append(button);
+  });
+}
+function seededRandom(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+function randInt(rnd, min, max) { return min + Math.floor(rnd() * (max - min + 1)); }
+function shuffle(rnd, arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = randInt(rnd, 0, i);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function mathQuestion(rnd, hard) {
+  const op = hard ? ['+', '-', '×', '÷'][randInt(rnd, 0, 3)] : ['+', '-'][randInt(rnd, 0, 1)];
+  let a, b, answer, text;
+  if (op === '+') { a = randInt(rnd, hard?10:1, hard?50:9); b = randInt(rnd, hard?10:1, hard?50:9); answer = a+b; text = `${a} + ${b}는 얼마일까요?`; }
+  else if (op === '-') { a = randInt(rnd, hard?20:5, hard?60:10); b = randInt(rnd, 1, a-1); answer = a-b; text = `${a} - ${b}는 얼마일까요?`; }
+  else if (op === '×') { a = randInt(rnd, 2, 9); b = randInt(rnd, 2, 9); answer = a*b; text = `${a} × ${b}는 얼마일까요?`; }
+  else { b = randInt(rnd, 2, 9); answer = randInt(rnd, 2, 9); a = b*answer; text = `${a} ÷ ${b}는 얼마일까요?`; }
+  const distractors = [];
+  for (const d of [1,-1,2,-2,3,-3,4,-4]) {
+    const v = answer + d;
+    if (v >= 0 && !distractors.includes(v)) distractors.push(v);
+    if (distractors.length === 3) break;
+  }
+  const choices = shuffle(rnd, [answer, ...distractors]).map(String);
+  return [text, choices, choices.indexOf(String(answer)), '차근차근 계산해 봐요.'];
+}
+function todaysList(subj) {
+  if (subj === 'math') {
+    const rnd = seededRandom(day * 97 + 7);
+    return Array.from({ length: 5 }, () => mathQuestion(rnd, day % 2 === 1));
+  }
+  const sets = [questions.korean.basic, questions.korean.normal, questions.korean.basic2, questions.korean.normal2, questions.korean.basic3, questions.korean.normal3];
+  return sets[day % sets.length];
+}
+function advance() {
+  index++;
+  if (index < list.length) return render();
+  if (mode === 'test') {
+    level = score === 2 ? 'normal' : 'basic'; mode = 'quiz'; index = 0;
+    list = todaysList(subject);
+    return render(`${level === 'basic' ? '기초 탄탄' : '차근차근 실력'} 단계부터 시작할게! 아자스!`);
+  }
+  if (!retryRound && wrongQueue.length) {
+    list = wrongQueue; wrongQueue = []; retryRound = true; index = 0;
+    return render('틀린 문제들을 마지막으로 다시 풀어볼까? 아자스!');
+  }
+  finishToday();
+}
+function renderWeek() {
+  const filled = flameCount(day);
+  $('week').innerHTML = Array.from({ length: 7 }, (_, i) => `<span>${i < filled ? '🔥' : ''}</span>`).join('');
+}
+function finishToday() {
+  saveDay(day + 1);
+  $('streak').textContent = `🔥 ${day}일째`;
+  $('result').textContent = `${day}일차 공부를 끝냈어! 내일은 ${day+1}일차, 또 새로운 문제로 만나자!` + (storageAvailable ? '' : ' 이 브라우저에서는 기록을 저장할 수 없어.');
+  renderWeek();
+  show('done');
+}
+$('next').onclick = () => {
+  if (!answered) return;
+  advance();
+};
+$('homeButton').onclick = home; $('finish').onclick = home;
+home();
+</script>
+</html>
